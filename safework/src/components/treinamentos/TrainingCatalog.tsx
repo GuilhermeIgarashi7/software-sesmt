@@ -28,7 +28,7 @@ interface TrainingCatalogProps {
   trainings: TrainingWithRelations[];
   classes: ClassWithParticipants[];
   onNewClass: (normId: number) => void;
-  onViewCertificates: (normId: number) => void;
+  onViewRecords: (normId: number) => void;
 }
 
 export function TrainingCatalog({
@@ -36,7 +36,7 @@ export function TrainingCatalog({
   trainings,
   classes,
   onNewClass,
-  onViewCertificates,
+  onViewRecords,
 }: TrainingCatalogProps) {
   const router = useRouter();
   const { notify } = useToast();
@@ -221,7 +221,7 @@ export function TrainingCatalog({
                 <button type="button" className="btn-primary flex-1 !py-2 text-xs" onClick={() => onNewClass(norm.id)}>
                   <Plus className="h-3.5 w-3.5" strokeWidth={3} /> Nova turma
                 </button>
-                <button type="button" className="btn-outline flex-1 !py-2 text-xs" onClick={() => onViewCertificates(norm.id)}>
+                <button type="button" className="btn-outline flex-1 !py-2 text-xs" onClick={() => onViewRecords(norm.id)}>
                   Registros <ArrowRight className="h-3.5 w-3.5" />
                 </button>
                 {!editing ? (

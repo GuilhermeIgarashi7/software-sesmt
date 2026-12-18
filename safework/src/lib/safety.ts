@@ -537,15 +537,39 @@ export const SECTOR_META: Record<
 
 export const SHIFTS = ["1º Turno", "2º Turno", "3º Turno", "Administrativo"] as const;
 
+/**
+ * Subclasses (funções) de cada setor. Usadas no cadastro de colaboradores
+ * para detalhar a função dentro do setor.
+ */
+export const SECTOR_SUBCATEGORIES: Record<Sector, string[]> = {
+  Ensaque: ["Ensacador", "Operador de Empilhadeira"],
+  Empacotamento: ["Operador", "Auxiliar"],
+  Moagem: ["Operador 1", "Operador 2"],
+  Degerminação: ["Operador 1", "Operador 2"],
+  Manutenção: ["Mecânico 3"],
+};
+
+/** Subclasses válidas para um setor (lista vazia se o setor for inválido). */
+export function subcategoriesFor(sector: string | null | undefined): string[] {
+  if (!sector || !isSector(sector)) return [];
+  return SECTOR_SUBCATEGORIES[sector];
+}
+
+export function isValidSubcategory(sector: string, subcategory: string): boolean {
+  return subcategoriesFor(sector).includes(subcategory);
+}
+
 /** Linha resumida de identificação do colaborador. */
 export function employeeLine(e: {
   registration?: string | null;
   department: string;
+  subcategory?: string | null;
   shift?: string | null;
 }): string {
   return [
     e.registration ? `Mat. ${e.registration}` : null,
     e.department,
+    e.subcategory ?? null,
     e.shift ?? null,
   ]
     .filter(Boolean)

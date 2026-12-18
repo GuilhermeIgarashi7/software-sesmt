@@ -1,7 +1,13 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { employees, norms, trainings, trainingClasses } from "@/db/schema";
-import { computeExpiry, isSector, SHIFTS } from "@/lib/safety";
+import {
+  computeExpiry,
+  isSector,
+  isValidSubcategory,
+  SHIFTS,
+  subcategoriesFor,
+} from "@/lib/safety";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -9,6 +15,7 @@ export interface EmployeeInput {
   registration: string;
   name: string;
   department: string;
+  subcategory: string;
   leader: string | null;
   shift: string | null;
   active: boolean;
@@ -28,6 +35,7 @@ export function parseEmployeeInput(
   const department = String(body?.department ?? "").trim();
   const leader = String(body?.leader ?? "").trim();
   const shift = String(body?.shift ?? "").trim();
+  const subcategory = String(body?.subcategory ?? "").trim();
 
   if (!registration) return { error: "Informe o número da matrícula." };
   if (registration.length > 30) return { error: "Matrícula muito longa (máx. 30 caracteres)." };
@@ -37,12 +45,19 @@ export function parseEmployeeInput(
   }
   if (!leader) return { error: "Informe a liderança responsável." };
   if (!(SHIFTS as readonly string[]).includes(shift)) return { error: "Selecione o turno." };
+  if (!subcategory) return { error: "Selecione a função (subclasse) do colaborador." };
+  if (!isValidSubcategory(department, subcategory)) {
+    return {
+      error: `A função “${subcategory}” não pertence ao setor ${department}. Opções: ${subcategoriesFor(department).join(", ")}.`,
+    };
+  }
 
   return {
     data: {
       registration,
       name,
       department,
+      subcategory,
       leader,
       shift,
       active: body?.active === false ? false : true,

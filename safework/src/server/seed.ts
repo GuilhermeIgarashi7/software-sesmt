@@ -39,6 +39,15 @@ const SECTOR_NORMS: Record<Sector, string[]> = {
 };
 
 /** Lideranças de cada setor (uma para os turnos 1/Adm, outra para os turnos 2/3). */
+/** Funções (subclasses) usadas em cada setor para os dados de exemplo. */
+const SECTOR_SUBS: Record<Sector, string[]> = {
+  Ensaque: ["Ensacador", "Operador de Empilhadeira"],
+  Empacotamento: ["Operador", "Auxiliar"],
+  Moagem: ["Operador 1", "Operador 2"],
+  Degerminação: ["Operador 1", "Operador 2"],
+  Manutenção: ["Mecânico 3"],
+};
+
 const SECTOR_LEADERS: Record<Sector, [string, string]> = {
   Ensaque: ["Roberta Campos", "Sérgio Matos"],
   Empacotamento: ["Paulo Henrique Dias", "Cláudia Ribeiro"],
@@ -214,10 +223,13 @@ export async function seedDatabase() {
       seedPeople.map((p, i) => {
         const shift = p.idx === 5 ? SHIFTS[3] : SHIFTS[p.idx % 3];
         const leader = SECTOR_LEADERS[p.sector][shift === SHIFTS[0] || shift === SHIFTS[3] ? 0 : 1];
+        const subs = SECTOR_SUBS[p.sector];
+        const subcategory = subs[p.idx % subs.length];
         return {
           registration: String(10200 + i * 7 + Math.floor(rand() * 5)),
           name: p.name,
           department: p.sector,
+          subcategory,
           leader,
           shift,
           active: true,

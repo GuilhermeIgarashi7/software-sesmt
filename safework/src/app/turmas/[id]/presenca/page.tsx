@@ -109,9 +109,9 @@ export default async function AttendancePage({
               <th className="w-9 py-2 pr-2">Nº</th>
               <th className="w-20 py-2 pr-2">Matrícula</th>
               <th className="py-2 pr-2">Funcionário</th>
-              <th className="w-28 py-2 pr-2">Setor</th>
-              <th className="w-24 py-2 pr-2">Turno</th>
-              <th className="w-56 py-2">Assinatura</th>
+              <th className="w-32 py-2 pr-2">Função</th>
+              <th className="w-32 py-2 pr-2">Setor / Turno</th>
+              <th className="w-52 py-2">Assinatura</th>
             </tr>
           </thead>
           <tbody>
@@ -131,8 +131,13 @@ export default async function AttendancePage({
                     </span>
                   ) : null}
                 </td>
-                <td className="py-2.5 pr-2">{participant.employee.department}</td>
-                <td className="py-2.5 pr-2">{participant.employee.shift ?? "—"}</td>
+                <td className="py-2.5 pr-2">
+                  {participant.employee.subcategory ?? "—"}
+                </td>
+                <td className="py-2.5 pr-2">
+                  {participant.employee.department}
+                  {participant.employee.shift ? ` · ${participant.employee.shift}` : ""}
+                </td>
                 <td className="py-2.5" />
               </tr>
             ))}

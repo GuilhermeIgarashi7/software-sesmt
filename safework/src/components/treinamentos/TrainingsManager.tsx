@@ -11,14 +11,10 @@ import {
   GraduationCap,
   X,
   Loader2,
-  Barcode,
   Download,
-  CalendarDays,
   Printer,
-  FileCheck2,
   MapPin,
   ClipboardList,
-  AlertTriangle,
   LayoutGrid,
 } from "lucide-react";
 import { TrainingCatalog } from "./TrainingCatalog";
@@ -26,9 +22,7 @@ import {
   TrainingFormModal,
   type TrainingPreset,
 } from "@/components/training/TrainingFormModal";
-import { CertificatesModal } from "@/components/classes/ClassActions";
 import { ConfirmDialog } from "@/components/ui/Modal";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { NormIcon } from "@/components/Brand";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -52,7 +46,7 @@ import type {
 
 type StatusFilter = "all" | TrainingStatus;
 
-export type ManagerTab = "catalogo" | "turmas" | "certificados";
+export type ManagerTab = "catalogo" | "turmas" | "registros";
 
 const STATUS_ORDER: Record<TrainingStatus, number> = {
   expired: 0,
@@ -86,7 +80,6 @@ export function TrainingsManager({
   const [deleteTarget, setDeleteTarget] = useState<TrainingWithRelations | null>(null);
   const [deleting, startDelete] = useTransition();
 
-  const [certClass, setCertClass] = useState<ClassWithParticipants | null>(null);
   const [classDelete, setClassDelete] = useState<ClassWithParticipants | null>(null);
   const [deletingClass, startDeleteClass] = useTransition();
 
@@ -99,11 +92,12 @@ export function TrainingsManager({
           return false;
         if (!q) return true;
         return [
-          t.certificateCode ?? "",
-          t.issuer ?? "",
           t.employee.name,
           t.employee.registration ?? "",
+          t.employee.subcategory ?? "",
           t.employee.leader ?? "",
+          t.employee.department,
+          t.employee.shift ?? "",
           t.norm.code,
           t.norm.title,
           t.instructor ?? "",
@@ -150,7 +144,7 @@ export function TrainingsManager({
         notify({
           kind: "success",
           title: "Registro excluído",
-          message: target.certificateCode ?? target.employee.name,
+          message: `${target.employee.name} · ${target.norm.code}`,
         });
         setDeleteTarget(null);
         router.refresh();
@@ -184,14 +178,14 @@ export function TrainingsManager({
     downloadCsv(
       "treinamentos-filtrados.csv",
       [
-        "Codigo Certificado",
-        "Orgao Emissor",
         "Norma",
         "Turma",
         "Colaborador",
         "Matricula",
+        "Funcao",
         "Lideranca",
         "Setor",
+        "Turno",
         "Instrutor",
         "Horas",
         "Realizado",
@@ -199,14 +193,14 @@ export function TrainingsManager({
         "Situacao",
       ],
       filtered.map((t) => [
-        t.certificateCode ?? "Pendente",
-        t.issuer ?? "",
         t.norm.code,
         t.trainingClass?.code ?? t.classGroup ?? "",
         t.employee.name,
-        t.employee.registration,
+        t.employee.registration ?? "",
+        t.employee.subcategory ?? "",
         t.employee.leader ?? "",
         t.employee.department,
+        t.employee.shift ?? "",
         t.instructor,
         t.workloadHours,
         formatDateBR(t.trainedAt),
@@ -267,7 +261,7 @@ export function TrainingsManager({
       count: classes.length,
     },
     {
-      key: "certificados" as const,
+      key: "registros" as const,
       label: "Registros",
       icon: GraduationCap,
       count: trainings.length,
@@ -282,14 +276,14 @@ export function TrainingsManager({
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-200 ring-1 ring-violet-300/20">
               <GraduationCap className="h-5 w-5" />
             </span>
-            Treinamentos &amp; Certificados
+            Treinamentos &amp; Turmas
           </h1>
           <p className="mt-1.5 text-xs text-slate-400 sm:text-sm">
-            Turmas com lista de presença e certificados emitidos pelos órgãos oficiais.
+            Os 9 treinamentos da página inicial, turmas com lista de presença e todo o histórico.
           </p>
         </div>
         <div className="flex gap-2">
-          {tab === "certificados" ? (
+          {tab === "registros" ? (
             <button type="button" className="btn-dark" onClick={exportFiltered}>
               <Download className="h-4 w-4" />
               <span className="hidden sm:inline">Exportar</span>
@@ -319,7 +313,7 @@ export function TrainingsManager({
               aria-selected={active}
               onClick={() => setTab(item.key)}
               className={classNames(
-                "relative flex items-center gap-2 rounded-t-xl px-4 py-3 text-sm font-extrabold transition-colors",
+                "relative flex items-center gap-2 rounded-t-xl px-3 py-3 text-[13px] font-extrabold transition-colors sm:px-4 sm:text-sm",
                 active ? "text-white" : "text-slate-500 hover:text-violet-200",
               )}
             >
@@ -350,15 +344,15 @@ export function TrainingsManager({
             setPreset({ normId });
             setFormOpen(true);
           }}
-          onViewCertificates={(normId) => {
+          onViewRecords={(normId) => {
             setNormFilter(String(normId));
             setStatusFilter("all");
-            setTab("certificados");
+            setTab("registros");
           }}
         />
       ) : null}
 
-      {tab === "certificados" ? (
+      {tab === "registros" ? (
         <>
           {/* Filtros */}
           <div className="surface-card mt-5 space-y-3 p-3.5 sm:p-4">
@@ -368,7 +362,7 @@ export function TrainingsManager({
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar certificado, órgão, colaborador, norma, turma..."
+                  placeholder="Buscar colaborador, matrícula, treinamento, setor, turma..."
                   className="input-dark !pl-11"
                   aria-label="Buscar treinamentos"
                 />
@@ -430,197 +424,142 @@ export function TrainingsManager({
             </div>
           </div>
 
-          {/* Tabela desktop */}
-          <div className="surface-card mt-5 hidden overflow-hidden xl:block">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-violet-200/10 bg-violet-500/[0.06] text-[10.5px] uppercase tracking-[0.14em] text-violet-200/70">
-                  <th className="px-5 py-3.5 font-extrabold">Certificado</th>
-                  <th className="px-4 py-3.5 font-extrabold">Colaborador</th>
-                  <th className="px-4 py-3.5 font-extrabold">Norma</th>
-                  <th className="px-4 py-3.5 font-extrabold">Turma</th>
-                  <th className="px-4 py-3.5 font-extrabold">Vencimento</th>
-                  <th className="px-4 py-3.5 font-extrabold">Situação</th>
-                  <th className="px-5 py-3.5 text-right font-extrabold">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-violet-200/[0.07]">
-                {filtered.map((t) => {
-                  const status = getTrainingStatus(t.expiresAt);
-                  return (
-                    <tr key={t.id} className="transition-colors hover:bg-violet-400/[0.05]">
-                      <td className="px-5 py-3.5">
-                        {t.certificateCode ? (
-                          <>
-                            <p className="flex items-center gap-1.5 font-mono text-xs font-bold text-violet-200">
-                              <Barcode className="h-3.5 w-3.5 text-violet-300/70" />
-                              {t.certificateCode}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
-                              {t.issuer ?? "Órgão não informado"}
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <p className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
-                              <AlertTriangle className="h-3.5 w-3.5" />
-                              Pendente
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
-                              Aguardando órgão oficial
-                            </p>
-                          </>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-[13px] font-extrabold text-white">{t.employee.name}</p>
-                        <p className="text-[11px] text-slate-500">{t.employee.department}</p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-200">
-                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-400/10 text-violet-200">
-                            <NormIcon icon={t.norm.icon} className="h-3.5 w-3.5" />
-                          </span>
-                          {t.norm.code}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        {t.trainingClass ? (
-                          <Link
-                            href={`/turmas/${t.trainingClass.id}/presenca`}
-                            target="_blank"
-                            className="font-mono text-xs font-bold text-violet-300 transition-colors hover:text-violet-100"
-                          >
-                            {t.trainingClass.code}
-                          </Link>
-                        ) : (
-                          <span className="text-xs text-slate-500">{t.classGroup ?? "—"}</span>
-                        )}
-                        <p className="mt-0.5 text-[11px] text-slate-500">
-                          {formatDateBR(t.trainedAt)} · {t.workloadHours}h
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-xs font-bold text-slate-200 tnum">
-                          {formatDateBR(t.expiresAt)}
-                        </p>
-                        <p className={classNames("text-[11px] font-bold", STATUS_META[status].text)}>
-                          {daysUntil(t.expiresAt) < 0
-                            ? `há ${Math.abs(daysUntil(t.expiresAt))} dias`
-                            : `em ${daysUntil(t.expiresAt)} dias`}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <StatusBadge status={status} className="!text-[10px]" />
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex justify-end gap-1">
-                          <button
-                            type="button"
-                            className="icon-btn !h-8 !w-8"
-                            title="Registrar reciclagem"
-                            onClick={() => openRenew(t)}
-                          >
-                            <RefreshCw className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn !h-8 !w-8 hover:!border-rose-400/30 hover:!bg-rose-500/15 hover:!text-rose-300"
-                            title="Excluir"
-                            onClick={() => setDeleteTarget(t)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {filtered.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-                <Search className="h-8 w-8 text-slate-600" />
-                <p className="text-sm font-bold text-slate-300">Nenhum treinamento encontrado</p>
-                <p className="text-xs text-slate-500">Ajuste os filtros ou crie uma nova turma.</p>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Cards mobile/tablet */}
-          <ul className="mt-5 space-y-3 xl:hidden">
-            {filtered.map((t) => {
-              const status = getTrainingStatus(t.expiresAt);
-              const meta = STATUS_META[status];
-              return (
-                <li key={t.id} className="surface-card p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
+          {/* Histórico em cards (estilo Turmas) */}
+          {filtered.length > 0 ? (
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((t, i) => {
+                const status = getTrainingStatus(t.expiresAt);
+                const meta = STATUS_META[status];
+                const accent =
+                  ACCENT[t.norm.accent as keyof typeof ACCENT] ?? ACCENT.violet;
+                const days = daysUntil(t.expiresAt);
+                return (
+                  <article
+                    key={t.id}
+                    className="surface-card flex flex-col p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-300/25 animate-fade-up"
+                    style={{ ["--stagger" as string]: `${Math.min(i, 8) * 40}ms` }}
+                  >
+                    <div className="flex items-center gap-3">
                       <span
                         className={classNames(
-                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-                          meta.bg,
-                          meta.text,
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1",
+                          accent.tile,
+                          accent.tileRing,
                         )}
                       >
                         <NormIcon icon={t.norm.icon} className="h-5 w-5" />
                       </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold text-white">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-2 text-sm font-extrabold text-white">
+                          {t.norm.code}
+                          <span className="font-medium text-[11px] text-slate-500">
+                            {t.trainingClass ? `· Turma ${t.trainingClass.code}` : "· Avulso"}
+                          </span>
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500">{t.norm.title}</p>
+                      </div>
+                      <span
+                        className={classNames(
+                          "chip shrink-0 !px-2 !py-0.5 !text-[9px]",
+                          meta.bg,
+                          meta.border,
+                          meta.text,
+                        )}
+                      >
+                        {meta.short}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-white/[0.03] px-3 py-2">
+                      <span
+                        className={classNames(
+                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-[10px] font-extrabold text-white ring-1 ring-white/15",
+                          avatarGradient(t.employee.name),
+                        )}
+                      >
+                        {initials(t.employee.name)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-extrabold text-white">
                           {t.employee.name}
                         </p>
-                        <p className="truncate text-[11px] text-slate-400">
-                          {t.norm.code} · {t.norm.title}
+                        <p className="truncate text-[10.5px] text-slate-400">
+                          Mat. {t.employee.registration ?? "—"} · {t.employee.department}
+                          {t.employee.subcategory ? ` · ${t.employee.subcategory}` : ""} ·{" "}
+                          {t.employee.shift ?? "—"}
                         </p>
                       </div>
                     </div>
-                    <StatusBadge status={status} className="!px-2 !py-0.5 !text-[9.5px]" />
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-[11.5px]">
-                    {t.certificateCode ? (
-                      <p className="flex items-center gap-1.5 text-slate-400">
-                        <Barcode className="h-3.5 w-3.5 text-violet-300/70" />
-                        <span className="truncate font-mono font-bold text-violet-200">
-                          {t.certificateCode}
-                        </span>
-                      </p>
-                    ) : (
-                      <p className="flex items-center gap-1.5 font-bold text-amber-300">
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        Certificado pendente
-                      </p>
-                    )}
-                    <p className="flex items-center gap-1.5 text-slate-400 tnum">
-                      <CalendarDays className="h-3.5 w-3.5 text-violet-300/70" />
-                      Vence {formatDateBR(t.expiresAt)}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex gap-2 border-t border-violet-200/10 pt-3">
-                    <button
-                      type="button"
-                      className="btn-dark flex-1 !py-2 text-xs"
-                      onClick={() => openRenew(t)}
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" /> Reciclar / Renovar
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-danger !px-3 !py-2"
-                      aria-label="Excluir"
-                      onClick={() => setDeleteTarget(t)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-            {filtered.length === 0 ? (
-              <li className="surface-card px-5 py-12 text-center text-sm text-slate-500">
-                Nenhum treinamento encontrado.
-              </li>
-            ) : null}
-          </ul>
+
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                      <div className="rounded-lg bg-white/[0.03] px-2.5 py-1.5">
+                        <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">
+                          Realizado
+                        </p>
+                        <p className="mt-0.5 font-bold text-slate-200 tnum">
+                          {formatDateBR(t.trainedAt)}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-white/[0.03] px-2.5 py-1.5">
+                        <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">
+                          Validade
+                        </p>
+                        <p className="mt-0.5 font-bold text-slate-200 tnum">
+                          {formatDateBR(t.expiresAt)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                      <span className={classNames("font-extrabold", meta.text)}>
+                        {days < 0 ? `Vencido há ${Math.abs(days)} dias` : days === 0 ? "Vence hoje" : `Vence em ${days} dias`}
+                      </span>
+                      {t.trainingClass ? (
+                        <Link
+                          href={`/turmas/${t.trainingClass.id}/presenca`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 font-bold text-violet-300 transition-colors hover:text-violet-100"
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          {t.trainingClass.code}
+                        </Link>
+                      ) : t.classGroup ? (
+                        <span className="text-slate-500">{t.classGroup}</span>
+                      ) : (
+                        <span className="text-slate-500">{t.workloadHours}h</span>
+                      )}
+                    </div>
+
+                    <div className="mt-3 flex gap-2 border-t border-violet-200/10 pt-3">
+                      <button
+                        type="button"
+                        className="btn-outline flex-1 !py-2 text-xs"
+                        onClick={() => openRenew(t)}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" /> Reciclar / Renovar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-danger !px-3 !py-2"
+                        aria-label="Excluir registro"
+                        onClick={() => setDeleteTarget(t)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="surface-card mt-5 flex flex-col items-center gap-3 px-6 py-14 text-center">
+              <Search className="h-9 w-9 text-slate-600" />
+              <p className="text-base font-extrabold text-white">Nenhum registro encontrado</p>
+              <p className="max-w-sm text-xs text-slate-400">
+                Ajuste os filtros ou crie uma nova turma.
+              </p>
+            </div>
+          )}
         </>
       ) : null}
 
@@ -633,7 +572,6 @@ export function TrainingsManager({
               const participants = [...item.trainings].sort((a, b) =>
                 a.employee.name.localeCompare(b.employee.name, "pt-BR"),
               );
-              const issued = participants.filter((p) => p.certificateCode).length;
               return (
                 <article
                   key={item.id}
@@ -724,15 +662,8 @@ export function TrainingsManager({
                         </span>
                       ) : null}
                     </div>
-                    <span
-                      className={classNames(
-                        "text-xs font-extrabold tnum",
-                        participants.length > 0 && issued === participants.length
-                          ? "text-emerald-300"
-                          : "text-amber-300",
-                      )}
-                    >
-                      {issued}/{participants.length} certificados
+                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-violet-200 tnum">
+                      {participants.length} participante{participants.length === 1 ? "" : "s"}
                     </span>
                   </div>
 
@@ -745,14 +676,6 @@ export function TrainingsManager({
                       <Printer className="h-4 w-4" />
                       Lista de presença
                     </Link>
-                    <button
-                      type="button"
-                      className="btn-outline flex-1 !py-2.5 text-xs"
-                      onClick={() => setCertClass(item)}
-                    >
-                      <FileCheck2 className="h-4 w-4" />
-                      Certificados
-                    </button>
                     <button
                       type="button"
                       className="btn-danger !px-3 !py-2.5"
@@ -791,12 +714,6 @@ export function TrainingsManager({
         trainings={trainings}
       />
 
-      <CertificatesModal
-        open={certClass !== null}
-        onClose={() => setCertClass(null)}
-        trainingClass={certClass}
-      />
-
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Excluir registro de treinamento?"
@@ -806,11 +723,8 @@ export function TrainingsManager({
             <>
               O registro de{" "}
               <strong className="text-white">{deleteTarget.employee.name}</strong> (
-              {deleteTarget.norm.code}
-              {deleteTarget.certificateCode
-                ? ` · ${deleteTarget.certificateCode}`
-                : " · certificado pendente"}
-              ) será removido permanentemente.
+              {deleteTarget.norm.code} · realizado em {formatDateBR(deleteTarget.trainedAt)})
+              será removido permanentemente.
             </>
           ) : (
             ""

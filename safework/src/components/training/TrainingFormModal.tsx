@@ -27,6 +27,7 @@ import {
   avatarGradient,
   employeeLine,
   formatDateBR,
+  EXPIRING_WINDOW_DAYS,
 } from "@/lib/safety";
 import type { NormRow, EmployeeRow, TrainingWithRelations } from "@/lib/types";
 
@@ -122,35 +123,47 @@ export function TrainingFormModal({
     [selectedNorm],
   );
 
-  /** Colaboradores que já possuem treinamento vigente na norma selecionada. */
-  const validIds = useMemo(() => {
+  /** Último vencimento de cada colaborador no treinamento selecionado. */
+  const latestExpiry = useMemo(() => {
     const normId = Number(form.normId);
-    const set = new Set<number>();
-    if (!normId) return set;
-    const latest = new Map<number, string>();
+    const map = new Map<number, string>();
+    if (!normId) return map;
     trainings.forEach((t) => {
       if (t.normId !== normId) return;
-      const cur = latest.get(t.employeeId);
-      if (!cur || t.expiresAt > cur) latest.set(t.employeeId, t.expiresAt);
+      const cur = map.get(t.employeeId);
+      if (!cur || t.expiresAt > cur) map.set(t.employeeId, t.expiresAt);
     });
-    latest.forEach((expiresAt, employeeId) => {
-      if (daysUntil(expiresAt) >= 0) set.add(employeeId);
-    });
-    return set;
+    return map;
   }, [trainings, form.normId]);
 
+  /**
+   * Ordenação por urgência: sem histórico primeiro (nunca treinado),
+   * depois vencidos, depois a vencer e, por fim, em dia — tudo pelo vencimento.
+   */
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return employees.filter(
-      (e) =>
-        e.active &&
-        (!q ||
-          [e.name, e.registration ?? "", e.department, e.shift ?? "", e.leader ?? ""]
-            .join(" ")
-            .toLowerCase()
-            .includes(q)),
-    );
-  }, [employees, search]);
+    return employees
+      .filter(
+        (e) =>
+          e.active &&
+          (!q ||
+            [e.name, e.registration ?? "", e.department, e.shift ?? "", e.leader ?? ""]
+              .join(" ")
+              .toLowerCase()
+              .includes(q)),
+      )
+      .sort((a, b) => {
+        const ea = latestExpiry.get(a.id);
+        const eb = latestExpiry.get(b.id);
+        // Nenhum histórico = mais urgente (não treinou)
+        if (!ea && !eb) return a.name.localeCompare(b.name, "pt-BR");
+        if (!ea) return -1;
+        if (!eb) return 1;
+        return daysUntil(ea) - daysUntil(eb);
+      });
+  }, [employees, search, latestExpiry]);
+
+
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -319,8 +332,8 @@ export function TrainingFormModal({
           </span>
           <h3 className="mt-4 text-xl font-black text-white">Turma {created.code}</h3>
           <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-400">
-            {created.participants} colaborador(es) vinculado(s) à {created.normCode}. Os
-            certificados são emitidos pelo órgão oficial e podem ser lançados depois.
+            {created.participants} colaborador(es) vinculado(s) à {created.normCode}. A lista de
+            presença está pronta para impressão.
           </p>
           <div className="mt-6 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
             <Link
@@ -371,13 +384,19 @@ export function TrainingFormModal({
 
           {/* Participantes (seleção múltipla) */}
           <div className="sm:col-span-2">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="label-dark !mb-0">Participantes da turma *</span>
-              <span className="chip border-violet-400/30 bg-violet-500/15 text-violet-200">
-                <Users className="h-3 w-3" />
-                {selected.size} selecionado{selected.size === 1 ? "" : "s"}
-              </span>
-            </div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="label-dark !mb-0">
+                  Participantes da turma *
+                  <span className="ml-2 hidden font-normal normal-case tracking-normal text-slate-500 sm:inline">
+                    · ordenados por vencimento (mais urgente primeiro)
+                  </span>
+                </span>
+                <span className="chip border-violet-400/30 bg-violet-500/15 text-violet-200">
+                  <Users className="h-3 w-3" />
+                  {selected.size} selecionado{selected.size === 1 ? "" : "s"}
+                </span>
+              </div>
+
             <div className="overflow-hidden rounded-xl border border-violet-200/15 bg-night-900/60">
               <div className="flex flex-wrap items-center gap-2 border-b border-violet-200/10 px-3 py-2">
                 <div className="relative min-w-[180px] flex-1">
@@ -409,7 +428,16 @@ export function TrainingFormModal({
               <ul className="max-h-64 divide-y divide-violet-200/[0.07] overflow-y-auto">
                 {filtered.map((employee) => {
                   const checked = selected.has(employee.id);
-                  const alreadyValid = validIds.has(employee.id);
+                  const expiry = latestExpiry.get(employee.id);
+                  const days = expiry ? daysUntil(expiry) : null;
+                  const urgency =
+                    !expiry
+                      ? { label: "Sem histórico", cls: "border-rose-500/40 bg-rose-500/15 text-rose-200" }
+                      : days! < 0
+                        ? { label: `Vencido há ${Math.abs(days!)} d`, cls: "border-rose-500/40 bg-rose-500/15 text-rose-200" }
+                        : days! <= EXPIRING_WINDOW_DAYS
+                          ? { label: days! === 0 ? "Vence hoje" : `Vence em ${days} d`, cls: "border-amber-400/40 bg-amber-400/15 text-amber-200" }
+                          : { label: `Em dia · ${days} d`, cls: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200" };
                   return (
                     <li key={employee.id}>
                       <label
@@ -433,18 +461,19 @@ export function TrainingFormModal({
                           {initials(employee.name)}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-bold text-white">
-                            {employee.name}
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="truncate text-[13px] font-bold text-white">
+                              {employee.name}
+                            </span>
+                            <span className={classNames("chip shrink-0 px-2 py-0 text-[9px]", urgency.cls)}>
+                              {urgency.label}
+                            </span>
                           </span>
                           <span className="block truncate text-[11px] text-slate-400">
                             {employeeLine(employee)}
+                            {expiry ? ` · vence ${formatDateBR(expiry)}` : ""}
                           </span>
                         </span>
-                        {alreadyValid ? (
-                          <span className="chip shrink-0 border-emerald-400/30 bg-emerald-400/10 px-2 py-0 text-[9px] text-emerald-300">
-                            já em dia
-                          </span>
-                        ) : null}
                       </label>
                     </li>
                   );

@@ -40,6 +40,8 @@ export const employees = pgTable("employees", {
   name: varchar("name", { length: 160 }).notNull(),
   /** Setor: Ensaque, Empacotamento, Moagem, Degerminação ou Manutenção. */
   department: varchar("department", { length: 80 }).notNull(),
+  /** Subclasse (função) dentro do setor. Ex.: Ensacador, Operador 1, Mecânico 3. */
+  subcategory: varchar("subcategory", { length: 80 }),
   /** Liderança responsável (líder/supervisor imediato). */
   leader: varchar("leader", { length: 160 }),
   shift: varchar("shift", { length: 40 }),
