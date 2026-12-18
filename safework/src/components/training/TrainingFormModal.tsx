@@ -25,6 +25,8 @@ import {
   classNames,
   initials,
   avatarGradient,
+  employeeLine,
+  formatDateBR,
 } from "@/lib/safety";
 import type { NormRow, EmployeeRow, TrainingWithRelations } from "@/lib/types";
 
@@ -143,7 +145,7 @@ export function TrainingFormModal({
       (e) =>
         e.active &&
         (!q ||
-          [e.name, e.role, e.department, e.cpf ?? ""]
+          [e.name, e.registration ?? "", e.department, e.shift ?? "", e.leader ?? ""]
             .join(" ")
             .toLowerCase()
             .includes(q)),
@@ -383,7 +385,7 @@ export function TrainingFormModal({
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Filtrar por nome, cargo, setor ou CPF..."
+                    placeholder="Filtrar por nome, matrícula, setor, turno ou liderança..."
                     className="w-full rounded-lg bg-transparent py-1.5 pl-8 pr-3 text-xs text-white outline-none placeholder:text-slate-500"
                     aria-label="Filtrar colaboradores"
                   />
@@ -435,7 +437,7 @@ export function TrainingFormModal({
                             {employee.name}
                           </span>
                           <span className="block truncate text-[11px] text-slate-400">
-                            {employee.role} · {employee.department}
+                            {employeeLine(employee)}
                           </span>
                         </span>
                         {alreadyValid ? (
@@ -472,16 +474,20 @@ export function TrainingFormModal({
 
           <div>
             <label htmlFor="tf-expires" className="label-dark">
-              Validade dos certificados *
+              Validade (calculada)
             </label>
-            <input
+            <div
               id="tf-expires"
-              type="date"
-              className="input-dark tnum [color-scheme:dark]"
-              value={form.expiresAt}
-              min={form.trainedAt}
-              onChange={(e) => update("expiresAt", e.target.value)}
-            />
+              className="input-dark flex items-center justify-between gap-2 !bg-night-900/30 tnum"
+              aria-live="polite"
+            >
+              <span className="font-bold text-violet-100">
+                {form.expiresAt ? formatDateBR(form.expiresAt) : "—"}
+              </span>
+              <span className="text-[11px] text-slate-500">
+                {selectedNorm ? `data + ${selectedNorm.validityMonths} meses` : "selecione a norma"}
+              </span>
+            </div>
           </div>
 
           <div>

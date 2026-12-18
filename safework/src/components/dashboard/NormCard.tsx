@@ -74,9 +74,9 @@ export function NormCard({
       filtered = filtered.filter((t) =>
         [
           t.employee.name,
-          t.employee.role,
+          t.employee.leader ?? "",
           t.employee.department,
-          t.employee.cpf ?? "",
+          t.employee.registration ?? "",
           t.certificateCode,
           t.instructor ?? "",
         ]
@@ -110,8 +110,8 @@ export function NormCard({
       [
         "Norma",
         "Colaborador",
-        "CPF",
-        "Cargo",
+        "Matricula",
+        "Lideranca",
         "Setor",
         "Codigo Certificado",
         "Orgao Emissor",
@@ -125,8 +125,8 @@ export function NormCard({
       rows.map((t) => [
         norm.code,
         t.employee.name,
-        t.employee.cpf,
-        t.employee.role,
+        t.employee.registration,
+        t.employee.leader ?? "",
         t.employee.department,
         t.certificateCode ?? "Pendente",
         t.issuer ?? "",

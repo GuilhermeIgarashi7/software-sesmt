@@ -21,6 +21,7 @@ import {
   expiryHeadline,
   classNames,
   getTrainingStatus,
+  employeeLine,
 } from "@/lib/safety";
 import type { TrainingWithRelations } from "@/lib/types";
 
@@ -160,7 +161,7 @@ export function LookupDialog({
               <div>
                 <p className="font-bold text-white">{result.employee.name}</p>
                 <p className="text-xs text-slate-400">
-                  {result.employee.role} · {result.employee.department}
+                  {employeeLine(result.employee)}
                 </p>
               </div>
             </div>

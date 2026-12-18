@@ -90,9 +90,9 @@ export function Dashboard({ norms, employees, trainings }: DashboardData) {
           ? card.current.filter((t) =>
               [
                 t.employee.name,
-                t.employee.role,
+                t.employee.leader ?? "",
                 t.employee.department,
-                t.employee.cpf ?? "",
+                t.employee.registration ?? "",
                 t.certificateCode,
               ]
                 .join(" ")

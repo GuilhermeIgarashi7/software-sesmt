@@ -15,6 +15,7 @@ import {
   classNames,
   getTrainingStatus,
   STATUS_META,
+  employeeLine,
 } from "@/lib/safety";
 import { DaysBadge } from "@/components/ui/StatusBadge";
 import type { TrainingWithRelations } from "@/lib/types";
@@ -54,7 +55,7 @@ export function TrainingRow({
           {employee.name}
         </p>
         <p className="mt-0.5 truncate text-[11.5px] text-slate-400">
-          {employee.role} · {employee.department}
+          {employeeLine(employee)}
         </p>
         <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-slate-500">
           {training.certificateCode ? (

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Printer, Loader2, FileCheck2, Save, Barcode } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
-import { OFFICIAL_ISSUERS } from "@/lib/safety";
+import { OFFICIAL_ISSUERS, employeeLine } from "@/lib/safety";
 import type { ClassWithParticipants } from "@/lib/types";
 
 export function PrintButton({
@@ -165,7 +165,7 @@ export function CertificatesModal({
                   {participant.employee.name}
                 </p>
                 <p className="truncate text-[11px] text-slate-500">
-                  {participant.employee.role} · {participant.employee.department}
+                  {employeeLine(participant.employee)}
                 </p>
               </div>
               <div className="relative sm:w-64">

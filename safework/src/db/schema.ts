@@ -35,10 +35,16 @@ export const norms = pgTable("norms", {
 /** Colaboradores da empresa. */
 export const employees = pgTable("employees", {
   id: serial("id").primaryKey(),
+  /** Número da matrícula do funcionário. */
+  registration: varchar("registration", { length: 30 }).unique(),
   name: varchar("name", { length: 160 }).notNull(),
-  cpf: varchar("cpf", { length: 14 }),
-  role: varchar("role", { length: 120 }).notNull(),
+  /** Setor: Ensaque, Empacotamento, Moagem, Degerminação ou Manutenção. */
   department: varchar("department", { length: 80 }).notNull(),
+  /** Liderança responsável (líder/supervisor imediato). */
+  leader: varchar("leader", { length: 160 }),
+  shift: varchar("shift", { length: 40 }),
+  cpf: varchar("cpf", { length: 14 }),
+  role: varchar("role", { length: 120 }),
   email: varchar("email", { length: 160 }),
   phone: varchar("phone", { length: 30 }),
   active: boolean("active").notNull().default(true),

@@ -33,10 +33,10 @@ const ITEMS: NavItem[] = [
     match: (p) => p.startsWith("/treinamentos"),
   },
   {
-    href: "/colaboradores",
-    label: "Colaboradores",
+    href: "/pessoas",
+    label: "Pessoas",
     icon: IdCard,
-    match: (p) => p.startsWith("/colaboradores"),
+    match: (p) => p.startsWith("/pessoas") || p.startsWith("/colaboradores"),
   },
   {
     href: "/relatorios",

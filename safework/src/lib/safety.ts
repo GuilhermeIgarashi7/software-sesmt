@@ -508,6 +508,55 @@ export function formatPhone(value: string): string {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+/* ---------------------------- Setores ----------------------------- */
+
+export const SECTORS = [
+  "Ensaque",
+  "Empacotamento",
+  "Moagem",
+  "Degerminação",
+  "Manutenção",
+] as const;
+
+export type Sector = (typeof SECTORS)[number];
+
+export function isSector(value: string): value is Sector {
+  return (SECTORS as readonly string[]).includes(value);
+}
+
+export const SECTOR_META: Record<
+  Sector,
+  { icon: "package" | "boxes" | "wheat" | "sprout" | "wrench"; accent: AccentKey; description: string }
+> = {
+  Ensaque: { icon: "package", accent: "amber", description: "Ensacamento e paletização" },
+  Empacotamento: { icon: "boxes", accent: "sky", description: "Linhas de empacotamento" },
+  Moagem: { icon: "wheat", accent: "emerald", description: "Moinhos e peneiramento" },
+  Degerminação: { icon: "sprout", accent: "fuchsia", description: "Degerminação e secagem" },
+  Manutenção: { icon: "wrench", accent: "orange", description: "Mecânica e elétrica" },
+};
+
+export const SHIFTS = ["1º Turno", "2º Turno", "3º Turno", "Administrativo"] as const;
+
+/** Linha resumida de identificação do colaborador. */
+export function employeeLine(e: {
+  registration?: string | null;
+  department: string;
+  shift?: string | null;
+}): string {
+  return [
+    e.registration ? `Mat. ${e.registration}` : null,
+    e.department,
+    e.shift ?? null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Validade do treinamento = data de realização + meses do treinamento. */
+export function computeExpiry(trainedAt: string, validityMonths: number): string {
+  return addMonthsISO(trainedAt, validityMonths);
+}
+
 /** Órgãos oficiais responsáveis pela emissão dos certificados de treinamento. */
 export const OFFICIAL_ISSUERS = [
   "SENAI",

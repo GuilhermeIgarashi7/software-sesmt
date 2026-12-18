@@ -88,7 +88,7 @@ export function OverviewCards({
   > = [
     {
       kind: "link",
-      href: "/colaboradores",
+      href: "/pessoas",
       key: "employees",
       label: "Colaboradores ativos",
       value: employees,

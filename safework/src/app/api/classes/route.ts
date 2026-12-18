@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { trainingClasses, trainings, employees } from "@/db/schema";
+import { computeExpiry } from "@/lib/safety";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,6 @@ export async function POST(request: Request) {
     ),
   ];
   const trainedAt = String(body?.trainedAt ?? "");
-  const expiresAt = String(body?.expiresAt ?? "");
 
   if (!Number.isInteger(normId)) {
     return NextResponse.json({ error: "Selecione a norma da turma." }, { status: 400 });
@@ -47,15 +47,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (!DATE_RE.test(trainedAt) || !DATE_RE.test(expiresAt)) {
+  if (!DATE_RE.test(trainedAt)) {
     return NextResponse.json(
-      { error: "Datas inválidas. Use o formato AAAA-MM-DD." },
-      { status: 400 },
-    );
-  }
-  if (expiresAt <= trainedAt) {
-    return NextResponse.json(
-      { error: "A data de vencimento deve ser posterior à data de realização." },
+      { error: "Data do treinamento inválida. Use o formato AAAA-MM-DD." },
       { status: 400 },
     );
   }
@@ -66,6 +60,9 @@ export async function POST(request: Request) {
   if (!norm) {
     return NextResponse.json({ error: "Norma não encontrada." }, { status: 404 });
   }
+
+  // Validade = data do treinamento + meses definidos para o treinamento.
+  const expiresAt = computeExpiry(trainedAt, norm.validityMonths);
 
   const found = await db
     .select({ id: employees.id })

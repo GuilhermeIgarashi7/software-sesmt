@@ -32,7 +32,9 @@ export default async function TreinamentosPage({
       norms={normRows}
       employees={employeeRows}
       classes={classRows}
-      initialTab={tab === "turmas" ? "turmas" : "certificados"}
+      initialTab={
+        tab === "turmas" ? "turmas" : tab === "registros" ? "certificados" : "catalogo"
+      }
     />
   );
 }

@@ -107,10 +107,10 @@ export default async function AttendancePage({
           <thead>
             <tr className="border-y-2 border-black text-left text-[9.5px] font-black uppercase tracking-wider">
               <th className="w-9 py-2 pr-2">Nº</th>
-              <th className="py-2 pr-2">Colaborador</th>
-              <th className="w-32 py-2 pr-2">CPF</th>
-              <th className="w-40 py-2 pr-2">Cargo</th>
+              <th className="w-20 py-2 pr-2">Matrícula</th>
+              <th className="py-2 pr-2">Funcionário</th>
               <th className="w-28 py-2 pr-2">Setor</th>
+              <th className="w-24 py-2 pr-2">Turno</th>
               <th className="w-56 py-2">Assinatura</th>
             </tr>
           </thead>
@@ -120,14 +120,19 @@ export default async function AttendancePage({
                 <td className="py-2.5 pr-2 font-mono">
                   {String(index + 1).padStart(2, "0")}
                 </td>
-                <td className="py-2.5 pr-2 font-bold">
-                  {participant.employee.name}
-                </td>
                 <td className="py-2.5 pr-2 font-mono">
-                  {participant.employee.cpf ?? "—"}
+                  {participant.employee.registration ?? "—"}
                 </td>
-                <td className="py-2.5 pr-2">{participant.employee.role}</td>
+                <td className="py-2.5 pr-2">
+                  <span className="font-bold">{participant.employee.name}</span>
+                  {participant.employee.leader ? (
+                    <span className="block text-[9.5px] text-neutral-500">
+                      Liderança: {participant.employee.leader}
+                    </span>
+                  ) : null}
+                </td>
                 <td className="py-2.5 pr-2">{participant.employee.department}</td>
+                <td className="py-2.5 pr-2">{participant.employee.shift ?? "—"}</td>
                 <td className="py-2.5" />
               </tr>
             ))}

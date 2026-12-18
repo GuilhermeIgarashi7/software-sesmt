@@ -19,7 +19,9 @@ import {
   MapPin,
   ClipboardList,
   AlertTriangle,
+  LayoutGrid,
 } from "lucide-react";
+import { TrainingCatalog } from "./TrainingCatalog";
 import {
   TrainingFormModal,
   type TrainingPreset,
@@ -50,6 +52,8 @@ import type {
 
 type StatusFilter = "all" | TrainingStatus;
 
+export type ManagerTab = "catalogo" | "turmas" | "certificados";
+
 const STATUS_ORDER: Record<TrainingStatus, number> = {
   expired: 0,
   expiring: 1,
@@ -61,18 +65,18 @@ export function TrainingsManager({
   norms,
   employees,
   classes,
-  initialTab = "certificados",
+  initialTab = "catalogo",
 }: {
   trainings: TrainingWithRelations[];
   norms: NormRow[];
   employees: EmployeeRow[];
   classes: ClassWithParticipants[];
-  initialTab?: "certificados" | "turmas";
+  initialTab?: ManagerTab;
 }) {
   const router = useRouter();
   const { notify } = useToast();
 
-  const [tab, setTab] = useState<"certificados" | "turmas">(initialTab);
+  const [tab, setTab] = useState<ManagerTab>(initialTab);
   const [query, setQuery] = useState("");
   const [normFilter, setNormFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -98,8 +102,8 @@ export function TrainingsManager({
           t.certificateCode ?? "",
           t.issuer ?? "",
           t.employee.name,
-          t.employee.cpf ?? "",
-          t.employee.role,
+          t.employee.registration ?? "",
+          t.employee.leader ?? "",
           t.norm.code,
           t.norm.title,
           t.instructor ?? "",
@@ -185,8 +189,8 @@ export function TrainingsManager({
         "Norma",
         "Turma",
         "Colaborador",
-        "CPF",
-        "Cargo",
+        "Matricula",
+        "Lideranca",
         "Setor",
         "Instrutor",
         "Horas",
@@ -200,8 +204,8 @@ export function TrainingsManager({
         t.norm.code,
         t.trainingClass?.code ?? t.classGroup ?? "",
         t.employee.name,
-        t.employee.cpf,
-        t.employee.role,
+        t.employee.registration,
+        t.employee.leader ?? "",
         t.employee.department,
         t.instructor,
         t.workloadHours,
@@ -251,16 +255,22 @@ export function TrainingsManager({
 
   const tabs = [
     {
-      key: "certificados" as const,
-      label: "Certificados",
-      icon: GraduationCap,
-      count: trainings.length,
+      key: "catalogo" as const,
+      label: "Treinamentos",
+      icon: LayoutGrid,
+      count: norms.length,
     },
     {
       key: "turmas" as const,
       label: "Turmas",
       icon: ClipboardList,
       count: classes.length,
+    },
+    {
+      key: "certificados" as const,
+      label: "Registros",
+      icon: GraduationCap,
+      count: trainings.length,
     },
   ];
 
@@ -330,6 +340,23 @@ export function TrainingsManager({
           );
         })}
       </div>
+
+      {tab === "catalogo" ? (
+        <TrainingCatalog
+          norms={norms}
+          trainings={trainings}
+          classes={classes}
+          onNewClass={(normId) => {
+            setPreset({ normId });
+            setFormOpen(true);
+          }}
+          onViewCertificates={(normId) => {
+            setNormFilter(String(normId));
+            setStatusFilter("all");
+            setTab("certificados");
+          }}
+        />
+      ) : null}
 
       {tab === "certificados" ? (
         <>

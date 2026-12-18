@@ -251,7 +251,7 @@ export function UsersManager({ users }: { users: AppUserRow[] }) {
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-extrabold text-white sm:text-base">Dados de demonstração</h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-400">
-            O sistema já acompanha um cenário completo com as 9 normas, 26 colaboradores e
+            O sistema já acompanha um cenário completo com as 9 normas, 30 colaboradores (5 setores) e
             treinamentos distribuídos entre válidos, próximos do vencimento e vencidos.
             Você pode restaurar esse estado inicial a qualquer momento.
           </p>

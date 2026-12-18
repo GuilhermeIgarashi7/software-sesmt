@@ -82,7 +82,7 @@ export function SeedButton({
         description={
           <>
             Isso vai <strong className="text-rose-300">apagar todos os registros atuais</strong>{" "}
-            e recriar o cenário com as 9 normas, 26 colaboradores e treinamentos de exemplo
+            e recriar o cenário com as 9 normas, 30 colaboradores (5 setores) e treinamentos de exemplo
             (vencidos, a vencer e em dia). Essa ação não pode ser desfeita.
           </>
         }
